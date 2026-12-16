@@ -1,17 +1,15 @@
 ﻿using CsvHelper;
+using FastPackForShare.Bases.Generics;
 using FastPackForShare.Enums;
 using FastPackForShare.Extensions;
 using FastPackForShare.Interfaces;
+using FastPackForShare.Services.Bases;
 using NPOI.HSSF.UserModel;
 using NPOI.SS.UserModel;
 using NPOI.XSSF.UserModel;
 using OfficeOpenXml;
-using FastPackForShare.Services.Bases;
-using FastPackForShare.Bases.Generics;
 using System.Data;
 using System.Reflection;
-using DocumentFormat.OpenXml.Spreadsheet;
-using FastPackForShare.Models;
 
 namespace FastPackForShare.Services;
 
@@ -113,9 +111,14 @@ public sealed class FileReadService<TGenericReportModel> : BaseHandlerService, I
     public async Task<List<string[]>> ReadCsvFileFromStream(Stream stream)
     {
         var result = new List<string[]>();
+        var options = new CsvReaderOptions
+        {
+            Separator = ';',
+            FormatProvider = CultureInfo.InvariantCulture
+        };
 
         using (var reader = new StreamReader(stream, Encoding.UTF8))
-        using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
+        using (var csv = CsvReader.Create(reader, options))
         {
             await foreach (var record in csv.GetRecordsAsync<TGenericReportModel>())
             {
@@ -132,8 +135,14 @@ public sealed class FileReadService<TGenericReportModel> : BaseHandlerService, I
 
     public IEnumerable<TGenericReportModel> ParseCsv<T>(string csvFilePath)
     {
+        var options = new CsvReaderOptions
+        {
+            Separator = ';',
+            FormatProvider = CultureInfo.InvariantCulture
+        };
+
         using var reader = new StreamReader(csvFilePath);
-        using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
+        using var csv = CsvReader.Create(reader, options);
         foreach (var registro in csv.GetRecords<TGenericReportModel>())
             yield return registro;
     }
@@ -190,7 +199,11 @@ public sealed class FileReadService<TGenericReportModel> : BaseHandlerService, I
         {
             using (var reader = new StreamReader(memoryStreamFile))
             {
-                using (var csvReader = new CsvReader(reader, new CultureInfo("pt-BR")))
+                using (var csvReader = CsvReader.Create(reader, new CsvReaderOptions
+                {
+                    Separator = ';',
+                    FormatProvider = CultureInfo.InvariantCulture
+                }))
                 {
                     list = csvReader.GetRecords<TGenericReportModel>();
                 }
